@@ -5,6 +5,7 @@ import productsRouter from './routes/products.js';
 import categoriesRouter from './routes/categories.js';
 import authRouter from './routes/auth.js';
 import cartRouter from './routes/cart.js';
+import ordersRouter from './routes/orders.js';
 
 const app = express();
 app.use(cors());
@@ -23,5 +24,6 @@ app.use('/api/products', productsRouter);
 app.use('/api/categories', categoriesRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/cart', cartRouter);
+app.use('/api/orders', ordersRouter);
 
 export default app;
