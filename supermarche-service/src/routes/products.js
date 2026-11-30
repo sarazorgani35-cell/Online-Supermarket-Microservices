@@ -5,11 +5,27 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 const router = Router();
 
 router.get('/', async (req, res) => {
+  const { search, category } = req.query;
+  const conditions = [];
+  const params = [];
+
+  if (search) {
+    params.push(`%${search}%`);
+    conditions.push(`p.name ILIKE $${params.length}`);
+  }
+  if (category) {
+    params.push(category);
+    conditions.push(`p.category_id = $${params.length}`);
+  }
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+
   try {
     const { rows } = await pool.query(
       `SELECT p.*, c.name AS category
        FROM products p LEFT JOIN categories c ON c.id = p.category_id
-       ORDER BY p.id`
+       ${where}
+       ORDER BY p.id`,
+      params
     );
     res.json(rows);
   } catch (err) {

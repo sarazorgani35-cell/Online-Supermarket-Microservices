@@ -3,6 +3,7 @@ import cors from 'cors';
 import { pool } from './config/db.js';
 import productsRouter from './routes/products.js';
 import authRouter from './routes/auth.js';
+import categoriesRouter from './routes/categories.js';
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -17,5 +18,7 @@ app.get('/health', async (req, res) => {
 });
 
 app.use('/api/products', productsRouter);
+app.use('/api/categories', categoriesRouter);
 app.use('/api/auth', authRouter);
+
 export default app;
