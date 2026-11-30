@@ -1,5 +1,6 @@
-import { Router } from 'express';
+﻿import { Router } from 'express';
 import { pool } from '../config/db.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -16,7 +17,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', requireAuth, requireRole('ADMIN'), async (req, res) => {
   const { name, description, price, stock, category_id } = req.body;
   if (!name || price === undefined) {
     return res.status(400).json({ error: 'name et price sont obligatoires' });
@@ -32,6 +33,7 @@ router.post('/', async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 });
+
 router.get('/:id', async (req, res) => {
   try {
     const { rows } = await pool.query(
@@ -47,7 +49,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAuth, requireRole('ADMIN'), async (req, res) => {
   const { name, description, price, stock, category_id } = req.body;
   try {
     const { rows } = await pool.query(
@@ -67,7 +69,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAuth, requireRole('ADMIN'), async (req, res) => {
   try {
     const { rowCount } = await pool.query('DELETE FROM products WHERE id = $1', [req.params.id]);
     if (rowCount === 0) return res.status(404).json({ error: 'Produit introuvable' });
@@ -76,4 +78,5 @@ router.delete('/:id', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
 export default router;

@@ -19,3 +19,11 @@ INSERT INTO categories (name, description) VALUES
   ('Produits laitiers', 'Lait, fromage, yaourt'),
   ('Boissons', 'Eau, jus, sodas')
 ON CONFLICT (name) DO NOTHING;
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  email VARCHAR(150) NOT NULL UNIQUE,
+  password_hash VARCHAR(100) NOT NULL,
+  full_name VARCHAR(100) NOT NULL,
+  role VARCHAR(20) NOT NULL DEFAULT 'CLIENT' CHECK (role IN ('CLIENT', 'ADMIN')),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
