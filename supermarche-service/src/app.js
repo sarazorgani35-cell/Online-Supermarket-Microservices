@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { pool } from './config/db.js';
+import productsRouter from './routes/products.js';
 
 const app = express();
 app.use(cors());
@@ -14,5 +15,7 @@ app.get('/health', async (req, res) => {
     res.status(503).json({ service: 'supermarche-service', status: 'DOWN', database: 'DOWN', error: err.message });
   }
 });
+
+app.use('/api/products', productsRouter);
 
 export default app;
