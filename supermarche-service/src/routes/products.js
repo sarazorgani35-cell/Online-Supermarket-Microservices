@@ -32,5 +32,48 @@ router.post('/', async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 });
+router.get('/:id', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT p.*, c.name AS category
+       FROM products p LEFT JOIN categories c ON c.id = p.category_id
+       WHERE p.id = $1`,
+      [req.params.id]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'Produit introuvable' });
+    res.json(rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
+router.put('/:id', async (req, res) => {
+  const { name, description, price, stock, category_id } = req.body;
+  try {
+    const { rows } = await pool.query(
+      `UPDATE products
+       SET name = COALESCE($1, name),
+           description = COALESCE($2, description),
+           price = COALESCE($3, price),
+           stock = COALESCE($4, stock),
+           category_id = COALESCE($5, category_id)
+       WHERE id = $6 RETURNING *`,
+      [name ?? null, description ?? null, price ?? null, stock ?? null, category_id ?? null, req.params.id]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'Produit introuvable' });
+    res.json(rows[0]);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete('/:id', async (req, res) => {
+  try {
+    const { rowCount } = await pool.query('DELETE FROM products WHERE id = $1', [req.params.id]);
+    if (rowCount === 0) return res.status(404).json({ error: 'Produit introuvable' });
+    res.status(204).send();
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 export default router;
