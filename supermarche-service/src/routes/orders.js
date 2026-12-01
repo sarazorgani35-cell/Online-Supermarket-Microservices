@@ -1,6 +1,7 @@
 ﻿import { Router } from 'express';
 import { pool } from '../config/db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+import { publishOrderPaid } from '../config/rabbit.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -154,6 +155,7 @@ router.post('/:id/pay', async (req, res) => {
     await client.query("UPDATE orders SET status = 'CONFIRMEE' WHERE id = $1", [order.id]);
     await client.query('COMMIT');
 
+    publishOrderPaid({ order_id: order.id, user_id: order.user_id, total: Number(order.total), paid_at: new Date().toISOString() });
     res.json({ payment: bank, order: await readOrder(order.id) });
   } catch (err) {
     await client.query('ROLLBACK');
@@ -201,3 +203,4 @@ router.get('/:id', async (req, res) => {
 });
 
 export default router;
+

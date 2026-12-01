@@ -1,4 +1,4 @@
-services:
+﻿services:
   supermarche-db:
     image: postgres:16
     container_name: wams-supermarche-db
@@ -7,9 +7,17 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     ports:
-            - "5433:5432"
+      - "5433:5432"
     volumes:
       - supermarche-data:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: wams-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
 
 volumes:
   supermarche-data:
