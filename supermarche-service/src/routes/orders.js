@@ -82,6 +82,87 @@ router.post('/', async (req, res) => {
   }
 });
 
+// Payer une commande via le service Banque
+router.post('/:id/pay', async (req, res) => {
+  const { account_id } = req.body;
+  if (!account_id) {
+    return res.status(400).json({ error: 'account_id est obligatoire' });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const o = await client.query('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [req.params.id]);
+    if (o.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Commande introuvable' });
+    }
+    const order = o.rows[0];
+    if (order.user_id !== req.user.id) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Acces refuse' });
+    }
+    if (order.status !== 'EN_ATTENTE') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: `Commande non payable (statut: ${order.status})` });
+    }
+
+    const { rows: items } = await client.query(
+      `SELECT oi.product_id, oi.quantity, p.stock, p.name
+       FROM order_items oi JOIN products p ON p.id = oi.product_id
+       WHERE oi.order_id = $1
+       ORDER BY oi.product_id
+       FOR UPDATE OF p`,
+      [order.id]
+    );
+    for (const it of items) {
+      if (it.quantity > it.stock) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: `Stock insuffisant pour ${it.name}` });
+      }
+    }
+
+    let bank;
+    try {
+      const r = await fetch(`${process.env.BANQUE_URL}/api/payments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ account_id, amount: Number(order.total), order_id: order.id }),
+      });
+      bank = await r.json();
+      if (!r.ok) {
+        await client.query('ROLLBACK');
+        return res.status(502).json({ error: 'Erreur du service Banque', details: bank });
+      }
+    } catch (e) {
+      await client.query('ROLLBACK');
+      return res.status(503).json({ error: 'Service Banque indisponible' });
+    }
+
+    if (bank.status !== 'SUCCESS') {
+      await client.query('ROLLBACK');
+      return res.status(402).json({
+        order_id: order.id,
+        order_status: 'EN_ATTENTE',
+        payment: bank,
+      });
+    }
+
+    for (const it of items) {
+      await client.query('UPDATE products SET stock = stock - $1 WHERE id = $2', [it.quantity, it.product_id]);
+    }
+    await client.query("UPDATE orders SET status = 'CONFIRMEE' WHERE id = $1", [order.id]);
+    await client.query('COMMIT');
+
+    res.json({ payment: bank, order: await readOrder(order.id) });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
 // Commandes du client connecte
 router.get('/', async (req, res) => {
   try {
