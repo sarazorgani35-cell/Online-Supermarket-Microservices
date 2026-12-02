@@ -1,0 +1,129 @@
+﻿services:
+  supermarche-db:
+    image: postgres:16
+    container_name: wams-supermarche-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${SUPERMARCHE_DB_USER}
+      POSTGRES_PASSWORD: ${SUPERMARCHE_DB_PASSWORD}
+      POSTGRES_DB: ${SUPERMARCHE_DB_NAME}
+    ports:
+      - "5433:5432"
+    volumes:
+      - supermarche-data:/var/lib/postgresql/data
+
+  banque-db:
+    image: postgres:16
+    container_name: wams-banque-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${BANQUE_DB_USER}
+      POSTGRES_PASSWORD: ${BANQUE_DB_PASSWORD}
+      POSTGRES_DB: ${BANQUE_DB_NAME}
+    ports:
+      - "5434:5432"
+    volumes:
+      - banque-data:/var/lib/postgresql/data
+
+  auth-db:
+    image: postgres:16
+    container_name: wams-auth-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${AUTH_DB_USER}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD}
+      POSTGRES_DB: ${AUTH_DB_NAME}
+    ports:
+      - "5435:5432"
+    volumes:
+      - auth-data:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: wams-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  consul:
+    image: hashicorp/consul:1.19
+    container_name: wams-consul
+    restart: unless-stopped
+    command: agent -dev -client=0.0.0.0 -ui
+    ports:
+      - "8500:8500"
+
+  auth-service:
+    build: ./auth-service
+    container_name: wams-auth-service
+    restart: unless-stopped
+    depends_on:
+      - auth-db
+    environment:
+      PORT: 3003
+      DB_HOST: auth-db
+      DB_PORT: 5432
+      DB_USER: ${AUTH_DB_USER}
+      DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      DB_NAME: ${AUTH_DB_NAME}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: 2h
+    ports:
+      - "3003:3003"
+
+  banque-service:
+    build: ./banque-service
+    container_name: wams-banque-service
+    restart: unless-stopped
+    depends_on:
+      - banque-db
+    environment:
+      PORT: 3002
+      DB_HOST: banque-db
+      DB_PORT: 5432
+      DB_USER: ${BANQUE_DB_USER}
+      DB_PASSWORD: ${BANQUE_DB_PASSWORD}
+      DB_NAME: ${BANQUE_DB_NAME}
+    ports:
+      - "3002:3002"
+
+  supermarche-service:
+    build: ./supermarche-service
+    container_name: wams-supermarche-service
+    restart: unless-stopped
+    depends_on:
+      - supermarche-db
+      - rabbitmq
+    environment:
+      PORT: 3001
+      DB_HOST: supermarche-db
+      DB_PORT: 5432
+      DB_USER: ${SUPERMARCHE_DB_USER}
+      DB_PASSWORD: ${SUPERMARCHE_DB_PASSWORD}
+      DB_NAME: ${SUPERMARCHE_DB_NAME}
+      JWT_SECRET: ${JWT_SECRET}
+      BANQUE_URL: http://banque-service:3002
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+    ports:
+      - "3001:3001"
+
+  notification-service:
+    build: ./notification-service
+    container_name: wams-notification-service
+    restart: unless-stopped
+    depends_on:
+      - rabbitmq
+    environment:
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+
+volumes:
+  supermarche-data:
+    external: true
+    name: supermarche-service_supermarche-data
+  banque-data:
+    external: true
+    name: banque-service_banque-data
+  auth-data:
+    external: true
+    name: auth-service_auth-data
