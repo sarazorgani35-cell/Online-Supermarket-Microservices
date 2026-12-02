@@ -71,6 +71,7 @@
       JWT_EXPIRES_IN: 2h
       CONSUL_URL: http://consul:8500
       SERVICE_ADDRESS: auth-service
+      TRAEFIK_RULE: PathPrefix(`/api/auth`)
     ports:
       - "3003:3003"
 
@@ -89,6 +90,7 @@
       DB_NAME: ${BANQUE_DB_NAME}
       CONSUL_URL: http://consul:8500
       SERVICE_ADDRESS: banque-service
+      TRAEFIK_RULE: PathPrefix(`/api/accounts`) || PathPrefix(`/api/payments`)
     ports:
       - "3002:3002"
 
@@ -111,6 +113,7 @@
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
       CONSUL_URL: http://consul:8500
       SERVICE_ADDRESS: supermarche-service
+      TRAEFIK_RULE: PathPrefix(`/api/products`) || PathPrefix(`/api/categories`) || PathPrefix(`/api/cart`) || PathPrefix(`/api/orders`)
     ports:
       - "3001:3001"
 
@@ -123,6 +126,22 @@
     environment:
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
 
+  traefik:
+    image: traefik:v3.1
+    container_name: wams-traefik
+    restart: unless-stopped
+    command:
+      - --api.insecure=true
+      - --entrypoints.web.address=:80
+      - --providers.consulcatalog=true
+      - --providers.consulcatalog.endpoint.address=consul:8500
+      - --providers.consulcatalog.exposedbydefault=false
+    depends_on:
+      - consul
+    ports:
+      - "80:80"
+      - "8080:8080"
+
 volumes:
   supermarche-data:
     external: true
@@ -133,4 +152,5 @@ volumes:
   auth-data:
     external: true
     name: auth-service_auth-data
+
 

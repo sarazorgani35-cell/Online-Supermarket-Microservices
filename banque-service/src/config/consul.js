@@ -12,7 +12,13 @@ export async function registerWithConsul({ name, port }) {
     Name: name,
     Address: address,
     Port: Number(port),
-    Tags: ['wams', 'api'],
+    Tags: [
+      'wams',
+      'traefik.enable=true',
+      `traefik.http.routers.${name}.rule=${process.env.TRAEFIK_RULE}`,
+      `traefik.http.routers.${name}.entrypoints=web`,
+      `traefik.http.services.${name}.loadbalancer.server.port=${port}`,
+    ],
     Check: {
       HTTP: `http://${address}:${port}/health`,
       Interval: '10s',
@@ -46,3 +52,4 @@ export async function registerWithConsul({ name, port }) {
   process.on('SIGTERM', deregister);
   process.on('SIGINT', deregister);
 }
+
