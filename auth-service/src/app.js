@@ -1,0 +1,21 @@
+﻿import express from 'express';
+import cors from 'cors';
+import { pool } from './config/db.js';
+import authRouter from './routes/auth.js';
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+app.get('/health', async (req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ service: 'auth-service', status: 'UP', database: 'UP' });
+  } catch (err) {
+    res.status(503).json({ service: 'auth-service', status: 'DOWN', database: 'DOWN', error: err.message });
+  }
+});
+
+app.use('/api/auth', authRouter);
+
+export default app;
