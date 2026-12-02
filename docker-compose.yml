@@ -69,6 +69,8 @@
       DB_NAME: ${AUTH_DB_NAME}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: 2h
+      CONSUL_URL: http://consul:8500
+      SERVICE_ADDRESS: auth-service
     ports:
       - "3003:3003"
 
@@ -85,6 +87,8 @@
       DB_USER: ${BANQUE_DB_USER}
       DB_PASSWORD: ${BANQUE_DB_PASSWORD}
       DB_NAME: ${BANQUE_DB_NAME}
+      CONSUL_URL: http://consul:8500
+      SERVICE_ADDRESS: banque-service
     ports:
       - "3002:3002"
 
@@ -105,6 +109,8 @@
       JWT_SECRET: ${JWT_SECRET}
       BANQUE_URL: http://banque-service:3002
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      CONSUL_URL: http://consul:8500
+      SERVICE_ADDRESS: supermarche-service
     ports:
       - "3001:3001"
 
@@ -127,3 +133,4 @@ volumes:
   auth-data:
     external: true
     name: auth-service_auth-data
+
