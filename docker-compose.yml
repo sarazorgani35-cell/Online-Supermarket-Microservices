@@ -96,7 +96,6 @@
 
   supermarche-service:
     build: ./supermarche-service
-    container_name: wams-supermarche-service
     restart: unless-stopped
     depends_on:
       - supermarche-db
@@ -112,10 +111,7 @@
       BANQUE_URL: http://banque-service:3002
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
       CONSUL_URL: http://consul:8500
-      SERVICE_ADDRESS: supermarche-service
       TRAEFIK_RULE: PathPrefix(`/api/products`) || PathPrefix(`/api/categories`) || PathPrefix(`/api/cart`) || PathPrefix(`/api/orders`)
-    ports:
-      - "3001:3001"
 
   notification-service:
     build: ./notification-service
@@ -152,5 +148,6 @@ volumes:
   auth-data:
     external: true
     name: auth-service_auth-data
+
 
 

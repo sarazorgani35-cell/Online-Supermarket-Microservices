@@ -4,7 +4,7 @@ export async function registerWithConsul({ name, port }) {
   const consulUrl = process.env.CONSUL_URL;
   if (!consulUrl) return;
 
-  const address = process.env.SERVICE_ADDRESS || os.hostname();
+  const address = os.hostname();
   const id = `${name}-${os.hostname()}`;
 
   const body = {
@@ -52,4 +52,5 @@ export async function registerWithConsul({ name, port }) {
   process.on('SIGTERM', deregister);
   process.on('SIGINT', deregister);
 }
+
 
