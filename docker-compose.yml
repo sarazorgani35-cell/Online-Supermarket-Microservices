@@ -90,7 +90,7 @@
       DB_NAME: ${BANQUE_DB_NAME}
       CONSUL_URL: http://consul:8500
       SERVICE_ADDRESS: banque-service
-      TRAEFIK_RULE: PathPrefix(`/api/accounts`) || PathPrefix(`/api/payments`)
+      TRAEFIK_RULE: PathPrefix(`/api/accounts`) || PathPrefix(`/api/payments`) || PathPrefix(`/banque`)
     ports:
       - "3002:3002"
 
@@ -158,6 +158,11 @@ volumes:
   auth-data:
     external: true
     name: auth-service_auth-data
+
+
+
+
+
 
 
 

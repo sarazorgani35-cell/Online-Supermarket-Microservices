@@ -1,0 +1,64 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banque WAMS</title>
+<style>
+:root{--b:#1d4ed8;--bd:#1e3a8a;--bl:#dbeafe;--bg:#f1f5f9;--mu:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,system-ui,sans-serif;background:var(--bg);color:#1f2937}
+header{background:linear-gradient(120deg,#1e3a8a,#3b82f6);color:#fff;padding:22px 32px;display:flex;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:24px}header small{opacity:.85}
+main{max-width:1100px;margin:0 auto;padding:24px 20px 50px}
+.card{background:#fff;border-radius:16px;padding:22px;box-shadow:0 4px 16px rgba(0,0,0,.06);margin-bottom:20px}
+h2{margin:0 0 14px;font-size:18px;color:var(--bd)}
+.accounts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.acc{border-radius:14px;padding:18px;background:linear-gradient(135deg,#1d4ed8,#60a5fa);color:#fff}
+.acc.shop{background:linear-gradient(135deg,#15803d,#4ade80)}
+.acc small{opacity:.85;display:block}.acc .bal{font-size:26px;font-weight:800;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mu);font-size:12px;text-transform:uppercase;padding:8px}
+td{padding:10px 8px;border-top:1px solid var(--line)}
+.st{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.st.SUCCESS{background:#dcfce7;color:#166534}.st.REFUSED{background:#fee2e2;color:#991b1b}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+input{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;width:100%}
+button{background:var(--b);color:#fff;border:0;border-radius:999px;padding:10px 20px;font-weight:700;cursor:pointer}
+button:hover{background:var(--bd)}
+.live{font-size:12px;opacity:.9}
+.wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<header><div><h1>🏦 Banque WAMS</h1><small>Microservice Banque · comptes fictifs de test</small></div><div class="live" id="live">Actualisation…</div></header>
+<main>
+  <div class="card"><h2>Comptes</h2><div id="accounts" class="accounts"></div></div>
+  <div class="card"><h2>Transactions</h2><div class="wrap"><table><thead><tr><th>N°</th><th>Date</th><th>De</th><th>Vers</th><th>Montant</th><th>Commande</th><th>Statut</th><th>Motif</th></tr></thead><tbody id="tx"></tbody></table></div></div>
+  <div class="card"><h2>Créer un compte de test</h2>
+    <form id="f" class="row"><input name="owner_name" placeholder="Titulaire" required><input name="account_number" placeholder="N° de compte" required><input name="balance" type="number" step="0.01" placeholder="Solde initial (DA)" required><button>Créer</button></form>
+  </div>
+</main>
+<script>
+const money = n => Number(n || 0).toLocaleString('fr-FR') + ' DA';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let names = {};
+async function load() {
+  try {
+    const [a, t] = await Promise.all([fetch('/api/accounts').then(r => r.json()), fetch('/api/payments/transactions').then(r => r.json())]);
+    names = {}; a.forEach(x => names[x.id] = x.account_number);
+    document.getElementById('accounts').innerHTML = a.map(x => `<div class="acc ${x.account_number.startsWith('SUPERMARCHE') ? 'shop' : ''}"><small>${esc(x.account_number)} · id ${x.id}</small><b>${esc(x.owner_name)}</b><div class="bal">${money(x.balance)}</div></div>`).join('');
+    document.getElementById('tx').innerHTML = t.map(x => `<tr><td>#${x.id}</td><td>${new Date(x.created_at).toLocaleString('fr-FR')}</td><td>${esc(names[x.from_account] || x.from_account)}</td><td>${esc(names[x.to_account] || x.to_account)}</td><td>${money(x.amount)}</td><td>${x.order_id ? '#' + x.order_id : '-'}</td><td><span class="st ${x.status}">${x.status}</span></td><td>${esc(x.reason || '')}</td></tr>`).join('');
+    document.getElementById('live').textContent = 'Mis à jour : ' + new Date().toLocaleTimeString('fr-FR');
+  } catch { document.getElementById('live').textContent = 'Serveur injoignable'; }
+}
+document.getElementById('f').onsubmit = async e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  const r = await fetch('/api/accounts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ owner_name: d.owner_name, account_number: d.account_number, balance: Number(d.balance) }) });
+  if (r.ok) { e.target.reset(); load(); } else alert('Erreur : ' + ((await r.json()).error || r.status));
+};
+load(); setInterval(load, 3000);
+</script>
+</body>
+</html>
