@@ -138,6 +138,16 @@
       - "80:80"
       - "8080:8080"
 
+  frontend-service:
+    build: ./frontend-service
+    restart: unless-stopped
+    depends_on:
+      - consul
+    environment:
+      PORT: 8081
+      CONSUL_URL: http://consul:8500
+      TRAEFIK_RULE: PathPrefix(`/`)
+
 volumes:
   supermarche-data:
     external: true
@@ -148,6 +158,7 @@ volumes:
   auth-data:
     external: true
     name: auth-service_auth-data
+
 
 
 
